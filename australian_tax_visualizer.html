@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Australian Tax Visualizer</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 40px; background: #f9f9f9; color: #333; }
+  .container { max-width: 800px; margin: auto; background: #fff; padding: 30px 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+  h2 { text-align: center; font-size: 32px; margin-bottom: 30px; color: #2c3e50; }
+  #barContainer { width: 100%; height: 70px; background: #e0e0e0; border-radius: 20px; position: relative; cursor: pointer; margin-top: 20px; }
+  .barSegment { height: 100%; position: absolute; top: 0; border-radius: 20px; border: 3px solid #fff; box-sizing: border-box; transition: width 0.3s; }
+  .label { position: absolute; top: -30px; font-size: 14px; font-weight: 600; color: #34495e; transform: translateX(-50%); }
+  #incomeDisplay { margin: 20px 0; font-size: 24px; font-weight: bold; text-align: center; color: #2c3e50; }
+  input[type='number'] { width: 100%; padding: 15px; font-size: 20px; margin-bottom: 20px; border-radius: 10px; border: 1px solid #ccc; box-shadow: inset 0 2px 5px rgba(0,0,0,0.1); }
+  input[type='number']:focus { outline: none; border-color: #2980b9; box-shadow: 0 0 10px rgba(41,128,185,0.3); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>Australian Tax System Visualizer</h2>
+  <input type="number" id="incomeInput" placeholder="Enter taxable income" min="0">
+  <div id="incomeDisplay">Income: $0</div>
+  <div id="barContainer"></div>
+</div>
+<script>
+const taxBrackets = [
+  { limit: 18200, rate: 0, color: '#27ae60' },
+  { limit: 37000, rate: 0.19, color: '#f1c40f' },
+  { limit: 90000, rate: 0.325, color: '#e67e22' },
+  { limit: 180000, rate: 0.37, color: '#e74c3c' },
+  { limit: Infinity, rate: 0.45, color: '#8e44ad' }
+];
+
+const barContainer = document.getElementById('barContainer');
+const incomeInput = document.getElementById('incomeInput');
+const incomeDisplay = document.getElementById('incomeDisplay');
+
+function updateBar(income) {
+  barContainer.innerHTML = '';
+  let previousLimit = 0;
+  const maxLimit = 180000;
+  for (let i = 0; i < taxBrackets.length; i++) {
+    const segment = document.createElement('div');
+    segment.className = 'barSegment';
+    const start = previousLimit;
+    const end = taxBrackets[i].limit === Infinity ? maxLimit : taxBrackets[i].limit;
+    const segmentWidth = Math.min(income, end) - start;
+
+    if (segmentWidth > 0) {
+      const percentWidth = (segmentWidth / maxLimit) * 100;
+      segment.style.width = percentWidth + '%';
+      segment.style.left = (start / maxLimit) * 100 + '%';
+      segment.style.background = taxBrackets[i].color;
+      barContainer.appendChild(segment);
+    }
+
+    const startLabel = document.createElement('div');
+    startLabel.className = 'label';
+    startLabel.style.left = (start / maxLimit) * 100 + '%';
+    startLabel.textContent = '$' + start.toLocaleString();
+    barContainer.appendChild(startLabel);
+
+    if (taxBrackets[i].limit !== Infinity) {
+      const endLabel = document.createElement('div');
+      endLabel.className = 'label';
+      endLabel.style.left = (end / maxLimit) * 100 + '%';
+      endLabel.textContent = '$' + end.toLocaleString();
+      barContainer.appendChild(endLabel);
+    }
+
+    previousLimit = end;
+    if (income <= end) break;
+  }
+  incomeDisplay.textContent = 'Income: $' + income.toLocaleString();
+}
+
+incomeInput.addEventListener('input', () => {
+  let income = parseFloat(incomeInput.value) || 0;
+  income = Math.max(0, income);
+  updateBar(income);
+});
+
+let isDragging = false;
+barContainer.addEventListener('mousedown', (e) => {
+  isDragging = true;
+  updateFromDrag(e);
+});
+window.addEventListener('mouseup', () => isDragging = false);
+window.addEventListener('mousemove', (e) => {
+  if (isDragging) updateFromDrag(e);
+});
+
+function updateFromDrag(e) {
+  const rect = barContainer.getBoundingClientRect();
+  let x = e.clientX - rect.left;
+  x = Math.max(0, Math.min(rect.width, x));
+  const income = Math.round((x / rect.width) * 180000);
+  incomeInput.value = income;
+  updateBar(income);
+}
+
+updateBar(0);
+</script>
+</body>
+</html>
