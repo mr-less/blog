@@ -1,106 +1,344 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Australian Tax Visualizer</title>
-<style>
-  body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 40px; background: #f9f9f9; color: #333; }
-  .container { max-width: 800px; margin: auto; background: #fff; padding: 30px 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
-  h2 { text-align: center; font-size: 32px; margin-bottom: 30px; color: #2c3e50; }
-  #barContainer { width: 100%; height: 70px; background: #e0e0e0; border-radius: 20px; position: relative; cursor: pointer; margin-top: 20px; }
-  .barSegment { height: 100%; position: absolute; top: 0; border-radius: 20px; border: 3px solid #fff; box-sizing: border-box; transition: width 0.3s; }
-  .label { position: absolute; top: -30px; font-size: 14px; font-weight: 600; color: #34495e; transform: translateX(-50%); }
-  #incomeDisplay { margin: 20px 0; font-size: 24px; font-weight: bold; text-align: center; color: #2c3e50; }
-  input[type='number'] { width: 100%; padding: 15px; font-size: 20px; margin-bottom: 20px; border-radius: 10px; border: 1px solid #ccc; box-shadow: inset 0 2px 5px rgba(0,0,0,0.1); }
-  input[type='number']:focus { outline: none; border-color: #2980b9; box-shadow: 0 0 10px rgba(41,128,185,0.3); }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fraction Number Line Visualiser</title>
+    <style>
+        /* Modern, accessible font and spacing */
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: #ffffff;
+            color: #333333;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Top Input Section */
+        .input-section {
+            margin-top: 40px;
+            display: flex;
+            align-items: center;
+            gap: 30px;
+            background: #f8f9fa;
+            padding: 30px 50px;
+            border-radius: 20px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+        }
+
+        .fraction-input {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .fraction-input input {
+            width: 120px;
+            height: 70px;
+            font-size: 2.5rem;
+            text-align: center;
+            border: 3px solid #ccc;
+            border-radius: 12px;
+            transition: border-color 0.2s;
+        }
+
+        .fraction-input input:focus {
+            outline: none;
+            border-color: #1E90FF;
+        }
+
+        .fraction-input hr {
+            width: 100%;
+            border: 2px solid #333;
+            margin: 0;
+        }
+
+        button {
+            background-color: #2ED573;
+            color: white;
+            font-size: 1.8rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            padding: 20px 40px;
+            cursor: pointer;
+            box-shadow: 0 6px 0 #26b360;
+            transition: all 0.1s;
+        }
+
+        button:active {
+            transform: translateY(6px);
+            box-shadow: none;
+        }
+
+        #error-msg {
+            color: #FF4757;
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-top: 20px;
+            height: 30px; /* Reserves space */
+        }
+
+        /* Number Line Section */
+        .number-line-container {
+            position: relative;
+            width: 80%;
+            max-width: 1200px;
+            margin-top: 250px; /* Room for overlapping labels */
+            margin-bottom: 100px;
+        }
+
+        .number-line {
+            height: 12px;
+            background-color: #333;
+            border-radius: 6px;
+            width: 100%;
+            position: relative;
+        }
+
+        /* Fixed 0 and 1 markers */
+        .endpoint {
+            position: absolute;
+            top: -15px;
+            width: 40px;
+            height: 40px;
+            background: #333;
+            color: white;
+            font-size: 1.8rem;
+            font-weight: bold;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 50%;
+        }
+
+        .endpoint.zero { left: -20px; }
+        .endpoint.one { right: -20px; }
+
+        /* Generated Fraction Markers */
+        .fraction-marker {
+            position: absolute;
+            bottom: 12px; /* Starts exactly above the number line */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 80px;
+            transform: translateX(-50%); /* Centers the marker exactly on the percentage */
+            z-index: 10;
+        }
+
+        .label-box {
+            background: #ffffff;
+            border: 4px solid; /* Color applied via JS */
+            border-radius: 16px;
+            padding: 10px;
+            font-size: 2rem;
+            font-weight: bold;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-width: 90px;
+            min-height: 110px;
+            cursor: pointer;
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+            transition: transform 0.2s;
+            z-index: 20;
+        }
+
+        .label-box:hover {
+            transform: scale(1.1);
+        }
+
+        .label-box hr {
+            width: 80%;
+            border: 2px solid #333;
+            margin: 6px 0;
+        }
+
+        /* Decimal display state */
+        .label-box.decimal-state {
+            font-size: 2.5rem;
+            color: #333;
+        }
+
+        .stem {
+            width: 4px;
+            /* Color and height applied via JS */
+            z-index: 10;
+        }
+
+        .arrow-head {
+            width: 0; 
+            height: 0; 
+            border-left: 12px solid transparent;
+            border-right: 12px solid transparent;
+            /* Border top color applied via JS */
+            margin-bottom: -2px; /* Pulls it flush to the line */
+        }
+    </style>
 </head>
 <body>
-<div class="container">
-  <h2>Australian Tax System Visualizer</h2>
-  <input type="number" id="incomeInput" placeholder="Enter taxable income" min="0">
-  <div id="incomeDisplay">Income: $0</div>
-  <div id="barContainer"></div>
-</div>
-<script>
-const taxBrackets = [
-  { limit: 18200, rate: 0, color: '#27ae60' },
-  { limit: 37000, rate: 0.19, color: '#f1c40f' },
-  { limit: 90000, rate: 0.325, color: '#e67e22' },
-  { limit: 180000, rate: 0.37, color: '#e74c3c' },
-  { limit: Infinity, rate: 0.45, color: '#8e44ad' }
-];
 
-const barContainer = document.getElementById('barContainer');
-const incomeInput = document.getElementById('incomeInput');
-const incomeDisplay = document.getElementById('incomeDisplay');
+    <div class="input-section">
+        <div class="fraction-input">
+            <input type="number" id="num" placeholder="0" min="0" aria-label="Numerator">
+            <hr>
+            <input type="number" id="den" placeholder="1" min="1" aria-label="Denominator">
+        </div>
+        <button id="add-btn">Place on Line</button>
+    </div>
+    
+    <div id="error-msg"></div>
 
-function updateBar(income) {
-  barContainer.innerHTML = '';
-  let previousLimit = 0;
-  const maxLimit = 180000;
-  for (let i = 0; i < taxBrackets.length; i++) {
-    const segment = document.createElement('div');
-    segment.className = 'barSegment';
-    const start = previousLimit;
-    const end = taxBrackets[i].limit === Infinity ? maxLimit : taxBrackets[i].limit;
-    const segmentWidth = Math.min(income, end) - start;
+    <div class="number-line-container">
+        <div class="number-line">
+            <div class="endpoint zero">0</div>
+            <div class="endpoint one">1</div>
+        </div>
+        <div id="fractions-container"></div>
+    </div>
 
-    if (segmentWidth > 0) {
-      const percentWidth = (segmentWidth / maxLimit) * 100;
-      segment.style.width = percentWidth + '%';
-      segment.style.left = (start / maxLimit) * 100 + '%';
-      segment.style.background = taxBrackets[i].color;
-      barContainer.appendChild(segment);
-    }
+    <script>
+        // Store markers to calculate overlaps and stagger them
+        const markers = [];
+        const colors = ['#FF4757', '#1E90FF', '#FFA502', '#9B59B6', '#FF1493', '#00CED1'];
 
-    const startLabel = document.createElement('div');
-    startLabel.className = 'label';
-    startLabel.style.left = (start / maxLimit) * 100 + '%';
-    startLabel.textContent = '$' + start.toLocaleString();
-    barContainer.appendChild(startLabel);
+        document.getElementById('add-btn').addEventListener('click', () => {
+            const numInput = document.getElementById('num').value;
+            const denInput = document.getElementById('den').value;
+            const errorMsg = document.getElementById('error-msg');
+            
+            // Clear previous errors
+            errorMsg.textContent = '';
 
-    if (taxBrackets[i].limit !== Infinity) {
-      const endLabel = document.createElement('div');
-      endLabel.className = 'label';
-      endLabel.style.left = (end / maxLimit) * 100 + '%';
-      endLabel.textContent = '$' + end.toLocaleString();
-      barContainer.appendChild(endLabel);
-    }
+            const num = parseInt(numInput);
+            const den = parseInt(denInput);
 
-    previousLimit = end;
-    if (income <= end) break;
-  }
-  incomeDisplay.textContent = 'Income: $' + income.toLocaleString();
-}
+            // Validation
+            if (numInput === '' || denInput === '') {
+                errorMsg.textContent = "Please fill in both boxes.";
+                return;
+            }
+            if (isNaN(num) || isNaN(den) || den === 0) {
+                errorMsg.textContent = "Please enter valid numbers (denominator cannot be 0).";
+                return;
+            }
+            if (num < 0 || den < 0) {
+                errorMsg.textContent = "Please enter positive numbers only.";
+                return;
+            }
+            
+            const decimalValue = num / den;
+            
+            if (decimalValue < 0 || decimalValue > 1) {
+                errorMsg.textContent = "Fractions must be between 0 and 1.";
+                return;
+            }
 
-incomeInput.addEventListener('input', () => {
-  let income = parseFloat(incomeInput.value) || 0;
-  income = Math.max(0, income);
-  updateBar(income);
-});
+            addFractionMarker(num, den, decimalValue);
+            
+            // Clear inputs for the next fraction
+            document.getElementById('num').value = '';
+            document.getElementById('den').value = '';
+            document.getElementById('num').focus();
+        });
 
-let isDragging = false;
-barContainer.addEventListener('mousedown', (e) => {
-  isDragging = true;
-  updateFromDrag(e);
-});
-window.addEventListener('mouseup', () => isDragging = false);
-window.addEventListener('mousemove', (e) => {
-  if (isDragging) updateFromDrag(e);
-});
+        function addFractionMarker(num, den, value) {
+            const container = document.getElementById('fractions-container');
+            const percent = value * 100;
+            
+            // Prevent overlapping: stagger heights based on proximity
+            let level = 0;
+            let overlapping = true;
+            
+            while (overlapping) {
+                overlapping = false;
+                for (let marker of markers) {
+                    // If a label is within 8% distance of another label at the same height level
+                    if (Math.abs(marker.percent - percent) < 8 && marker.level === level) {
+                        overlapping = true;
+                        level++; // Push it up a level
+                        break;
+                    }
+                }
+            }
+            markers.push({ percent, level });
 
-function updateFromDrag(e) {
-  const rect = barContainer.getBoundingClientRect();
-  let x = e.clientX - rect.left;
-  x = Math.max(0, Math.min(rect.width, x));
-  const income = Math.round((x / rect.width) * 180000);
-  incomeInput.value = income;
-  updateBar(income);
-}
+            // Pick a color
+            const themeColor = colors[markers.length % colors.length];
 
-updateBar(0);
-</script>
+            // Calculate heights for staggering
+            // A higher level gets a longer stem so the label box sits above the others
+            const stemHeight = 15 + (level * 130); 
+
+            // Create main wrapper
+            const markerDiv = document.createElement('div');
+            markerDiv.className = 'fraction-marker';
+            markerDiv.style.left = `${percent}%`;
+
+            // Create the Label Box
+            const labelBox = document.createElement('div');
+            labelBox.className = 'label-box';
+            labelBox.style.borderColor = themeColor;
+            labelBox.style.color = themeColor;
+
+            // Fraction UI inside Label Box
+            const numSpan = document.createElement('span');
+            numSpan.textContent = num;
+            const hr = document.createElement('hr');
+            hr.style.borderColor = themeColor;
+            const denSpan = document.createElement('span');
+            denSpan.textContent = den;
+
+            labelBox.appendChild(numSpan);
+            labelBox.appendChild(hr);
+            labelBox.appendChild(denSpan);
+
+            // Create Arrow Stem
+            const stem = document.createElement('div');
+            stem.className = 'stem';
+            stem.style.height = `${stemHeight}px`;
+            stem.style.backgroundColor = themeColor;
+
+            // Create Arrow Head
+            const arrowHead = document.createElement('div');
+            arrowHead.className = 'arrow-head';
+            arrowHead.style.borderTop = `12px solid ${themeColor}`;
+
+            // Assemble Marker
+            markerDiv.appendChild(labelBox);
+            markerDiv.appendChild(stem);
+            markerDiv.appendChild(arrowHead);
+
+            // Hover functionality for Decimals
+            // parseFloat removes trailing zeros, toFixed(3) caps it at 3 decimal places
+            const decimalText = parseFloat(value.toFixed(3)); 
+
+            labelBox.addEventListener('mouseenter', () => {
+                labelBox.innerHTML = `<span>${decimalText}</span>`;
+                labelBox.classList.add('decimal-state');
+            });
+
+            labelBox.addEventListener('mouseleave', () => {
+                labelBox.innerHTML = '';
+                labelBox.appendChild(numSpan);
+                labelBox.appendChild(hr);
+                labelBox.appendChild(denSpan);
+                labelBox.classList.remove('decimal-state');
+            });
+
+            container.appendChild(markerDiv);
+        }
+    </script>
 </body>
 </html>
